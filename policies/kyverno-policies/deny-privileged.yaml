@@ -1,0 +1,33 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: deny-privileged
+spec:
+  validationFailureAction: Enforce
+  background: false
+  rules:
+  - name: deny-privileged
+    match:
+      any:
+      - resources:
+          kinds:
+          - Deployment
+    exclude:
+      resources:
+        kinds:
+        - Deployment
+        namespaces:
+        - platform-ns
+        selector:
+          matchLabels:
+            app.kubernetes.io/name: metrics-server
+    validate:
+      message: "Privileged containers are not allowed"
+      pattern:
+        spec:
+          template:
+            spec:
+              containers:
+              - name: "*"
+                securityContext:
+                  privileged: false

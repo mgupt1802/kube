@@ -1,0 +1,35 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-runasnonroot
+spec:
+  validationFailureAction: Enforce
+  background: false
+  rules:
+  - name: require-runasnonroot
+    match:
+      any:
+      - resources:
+          kinds:
+          - Deployment
+    exclude:
+      resources:
+        kinds:
+        - Deployment
+        namespaces:
+        - platform-ns
+        selector:
+          matchLabels:
+            app.kubernetes.io/name: metrics-server
+    validate:
+      message: "Containers must run as non-root"
+      pattern:
+        spec:
+          template:
+            spec:
+              securityContext:
+                runAsNonRoot: true
+              containers:
+              - name: "*"
+                securityContext:
+                  runAsNonRoot: true

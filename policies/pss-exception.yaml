@@ -1,0 +1,30 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: allow-metrics-server-hostnetwork
+spec:
+  validationFailureAction: Enforce
+  background: false
+  rules:
+  - name: allow-hostnetwork-metrics-server
+    match:
+      any:
+      - resources:
+          kinds:
+          - Deployment
+          namespaces:
+          - platform-ns
+          selector:
+            matchLabels:
+              app.kubernetes.io/name: metrics-server
+    exclude:
+      resources:
+        kinds:
+        - Deployment
+    validate:
+      message: "hostNetwork is allowed only for metrics-server in platform-ns"
+      pattern:
+        spec:
+          template:
+            spec:
+              hostNetwork: true

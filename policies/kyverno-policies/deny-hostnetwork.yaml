@@ -1,0 +1,30 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: deny-hostnetwork
+spec:
+  validationFailureAction: Enforce
+  background: false
+  rules:
+  - name: deny-hostnetwork
+    match:
+      any:
+      - resources:
+          kinds:
+          - Deployment
+    exclude:
+      resources:
+        kinds:
+        - Deployment
+        namespaces:
+        - platform-ns
+        selector:
+          matchLabels:
+            app.kubernetes.io/name: metrics-server
+    validate:
+      message: "hostNetwork is not allowed"
+      pattern:
+        spec:
+          template:
+            spec:
+              hostNetwork: false
