@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tenant-restricted
+  labels:
+    app: tenant-restricted
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tenant-restricted
+  template:
+    metadata:
+      labels:
+        app: tenant-restricted
+    spec:
+      hostNetwork: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: app
+        image: nginx:1.25
+        securityContext:
+          privileged: false
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          runAsNonRoot: true
+          runAsUser: 101
