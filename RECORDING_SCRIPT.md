@@ -6,7 +6,8 @@
 ## 📋 PRE-RECORD SETUP
 1. Terminal: `cd /Users/mgupt/practice` → **full-screen**
 2. VS Code: Open `~/practice` (empty, no policies folder)
-3. Other device: `https://github.com/mgupt1802/kube/tree/main/policies`
+3. Other device: `https://github.com/mgupt1802/kube/tree/main/policies` (4 complete reference policies)
+4. Local: Complete policies exist on GitHub — you'll type **skeleton versions** locally while explaining each section
 4. TaskRecorder: Start Recording
 
 ---
@@ -39,10 +40,10 @@
 > **"This Deployment runs in platform-ns. Key fields: hostNetwork: true at spec.template.spec — this is required for metrics-server to scrape kubelet metrics on each node. The label app.kubernetes.io/name: metrics-server is what our exception policies will match on. Security context shows runAsNonRoot: true, seccompProfile: RuntimeDefault, capabilities drop ALL — so aside from hostNetwork, this is a restricted-compliant workload."**
 > **[Pause 2s]**
 
-### `export PATH="/Users/mgupt/Library/Python/3.9/bin:$PATH" && checkov -d manifests/ --quiet`
-> **"Now I'm running checkov, a static analysis security scanner, on our manifests directory. This reproduces what reviewers see: an automated tool flagging hostNetwork: true as HIGH severity."**
-> **[Wait 15-20s]**
-> **"Checkov completes. Output shows one HIGH severity finding: CKV_K8S_22 — 'hostNetwork is set to true' in metrics-server-deployment.yaml. This is the core problem: reviewers see this flag but cannot consistently decide — is this an architectural necessity for kubelet scraping, or an excessive permission that should be removed? There's no repeatable admission check or before/after record. That's what this recording produces."**
+### `cat manifests/metrics-server-deployment.yaml | grep hostNetwork`
+> **"Let me highlight the key line — hostNetwork: true. This is what checkov and other scanners flag as HIGH severity."**
+> **[Wait → Pause 1s]**
+> **"This is the core problem: reviewers see this flag but cannot consistently decide — is this an architectural necessity for kubelet scraping, or an excessive permission that should be removed? There's no repeatable admission check or before/after record. That's what this recording produces."**
 > **[Pause 3s]**
 > **"The hard decision has three layers. First: metrics-server legitimately requires hostNetwork: true to reach kubelets on each node. Second: Pod Security Standard restricted profile blocks hostNetwork, and tenant namespaces must enforce restricted. Third, and critically: built-in PSS runs before Kyverno in the admission chain, so Kyverno cannot override a restricted label in the same namespace. A novice would apply restricted to the platform namespace and break metrics-server, or relax hostNetwork cluster-wide. We'll show the correct architecture — PSS on tenants only, Kyverno exceptions on platform — and a silent failure when an exception drifts."**
 > **[Pause 3s]**
@@ -63,10 +64,12 @@
 > **"Labels applied. tenant-ns now has PSS restricted enforced."**
 > **[Pause 2s]**
 
-### CREATE `policies/pss-exception.yaml` IN VS CODE
-> **"I'm clicking the VS Code window on the left, opening the practice folder, and creating a new file at policies/pss-exception.yaml. This is the Profile A Kyverno ClusterPolicy exception for metrics-server in platform-ns. I'm referencing the file on GitHub at github.com/mgupt1802/kube/tree/main/policies/pss-exception.yaml"**
+### CREATE `policies/pss-exception.yaml` IN VS CODE (Skeleton + Explain)
+> **"I'm switching to VS Code to create the Profile A Kyverno exception policy. I have the complete reference on GitHub at github.com/mgupt1802/kube/tree/main/policies/pss-exception.yaml — I'll type a skeleton version locally while explaining each section."**
 
-**TYPE SLOWLY:**
+**[Open VS Code, create `policies/pss-exception.yaml`]**
+
+> **"Typing the ClusterPolicy skeleton. apiVersion kyverno.io/v1, kind ClusterPolicy. Name: allow-metrics-server-hostnetwork."**
 ```yaml
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
@@ -99,7 +102,8 @@ spec:
             spec:
               hostNetwork: true
 ```
-> **"Typing the ClusterPolicy. apiVersion kyverno.io/v1, kind ClusterPolicy. Name: allow-metrics-server-hostnetwork. Validation failure action Enforce means block on violation. Background false means no background scanning. One rule named allow-hostnetwork-metrics-server. Match block: Deployment resources in platform-ns with label selector app.kubernetes.io/name: metrics-server. Exclude block: for this matched Deployment, skip the hostNetwork validation. Validate pattern: requires hostNetwork: true. So this policy says: allow hostNetwork only for the exact metrics-server Deployment in platform-ns."**
+
+> **"spec: validationFailureAction Enforce means block on violation. Background false means no background scanning. One rule named allow-hostnetwork-metrics-server. Match block: Deployment resources in platform-ns with label selector app.kubernetes.io/name: metrics-server. Exclude block: for this matched Deployment, skip the hostNetwork validation. Validate pattern: requires hostNetwork: true. So this policy says: allow hostNetwork only for the exact metrics-server Deployment in platform-ns."**
 > **[File → Save → Pause 1s → Switch to Terminal]**
 
 ### `kubectl apply -f policies/pss-exception.yaml`
@@ -155,10 +159,10 @@ spec:
 > **"Labels removed. Now Profile B: three Kyverno ClusterPolicies applied cluster-wide, each with an exclude for the exact metrics-server label."**
 > **[Pause 2s]**
 
-### CREATE 3 KYVERNO POLICIES IN VS CODE
+### CREATE 3 KYVERNO POLICIES IN VS CODE (Skeleton + Explain)
 
 #### 1. `policies/kyverno-policies/deny-hostnetwork.yaml`
-> **"I'm creating the kyverno-policies folder and the first policy file deny-hostnetwork.yaml. Referencing GitHub at github.com/mgupt1802/kube/tree/main/policies/kyverno-policies/deny-hostnetwork.yaml"**
+> **"Creating the first policy: deny-hostnetwork. Reference on GitHub at github.com/mgupt1802/kube/tree/main/policies/kyverno-policies/deny-hostnetwork.yaml"**
 
 ```yaml
 apiVersion: kyverno.io/v1
@@ -196,8 +200,6 @@ spec:
 > **[File → Save]**
 
 #### 2. `policies/kyverno-policies/deny-privileged.yaml`
-> **"Creating deny-privileged.yaml. Referencing GitHub."**
-
 ```yaml
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
@@ -237,8 +239,6 @@ spec:
 > **[File → Save]**
 
 #### 3. `policies/kyverno-policies/require-runasnonroot.yaml`
-> **"Creating require-runasnonroot.yaml. Referencing GitHub."**
-
 ```yaml
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
