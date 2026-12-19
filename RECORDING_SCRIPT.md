@@ -5,9 +5,8 @@
 
 ## 📋 PRE-RECORD SETUP
 1. Terminal: `cd /Users/mgupt/practice` → **full-screen**
-2. VS Code: Open `~/practice` (empty, no policies folder)
+2. VS Code: Open `~/practice` (empty policies folder)
 3. Other device: `https://github.com/mgupt1802/kube/tree/main/policies` (4 complete reference policies)
-4. Local: Complete policies exist on GitHub — you'll type **skeleton versions** locally while explaining each section
 4. TaskRecorder: Start Recording
 
 ---
@@ -70,6 +69,8 @@
 **[Open VS Code, create `policies/pss-exception.yaml`]**
 
 > **"Typing the ClusterPolicy skeleton. apiVersion kyverno.io/v1, kind ClusterPolicy. Name: allow-metrics-server-hostnetwork."**
+
+**TYPE THIS SKELETON:**
 ```yaml
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
@@ -77,25 +78,20 @@ metadata:
   name: allow-metrics-server-hostnetwork
 spec:
   validationFailureAction: Enforce
-  background: false
   rules:
   - name: allow-hostnetwork-metrics-server
     match:
       any:
       - resources:
-          kinds:
-          - Deployment
-          namespaces:
-          - platform-ns
+          kinds: [Deployment]
+          namespaces: [platform-ns]
           selector:
             matchLabels:
               app.kubernetes.io/name: metrics-server
     exclude:
       resources:
-        kinds:
-        - Deployment
+        kinds: [Deployment]
     validate:
-      message: "hostNetwork is allowed only for metrics-server in platform-ns"
       pattern:
         spec:
           template:
@@ -103,7 +99,7 @@ spec:
               hostNetwork: true
 ```
 
-> **"spec: validationFailureAction Enforce means block on violation. Background false means no background scanning. One rule named allow-hostnetwork-metrics-server. Match block: Deployment resources in platform-ns with label selector app.kubernetes.io/name: metrics-server. Exclude block: for this matched Deployment, skip the hostNetwork validation. Validate pattern: requires hostNetwork: true. So this policy says: allow hostNetwork only for the exact metrics-server Deployment in platform-ns."**
+> **"spec: validationFailureAction Enforce means block on violation. One rule named allow-hostnetwork-metrics-server. Match block: Deployment resources in platform-ns with label selector app.kubernetes.io/name: metrics-server. Exclude block: for this matched Deployment, skip the hostNetwork validation. Validate pattern: requires hostNetwork: true. So this policy says: allow hostNetwork only for the exact metrics-server Deployment in platform-ns."**
 > **[File → Save → Pause 1s → Switch to Terminal]**
 
 ### `kubectl apply -f policies/pss-exception.yaml`
@@ -164,6 +160,7 @@ spec:
 #### 1. `policies/kyverno-policies/deny-hostnetwork.yaml`
 > **"Creating the first policy: deny-hostnetwork. Reference on GitHub at github.com/mgupt1802/kube/tree/main/policies/kyverno-policies/deny-hostnetwork.yaml"**
 
+**TYPE THIS SKELETON:**
 ```yaml
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
@@ -171,35 +168,32 @@ metadata:
   name: deny-hostnetwork
 spec:
   validationFailureAction: Enforce
-  background: false
   rules:
   - name: deny-hostnetwork
     match:
       any:
       - resources:
-          kinds:
-          - Deployment
+          kinds: [Deployment]
     exclude:
       resources:
-        kinds:
-        - Deployment
-        namespaces:
-        - platform-ns
+        kinds: [Deployment]
+        namespaces: [platform-ns]
         selector:
           matchLabels:
             app.kubernetes.io/name: metrics-server
     validate:
-      message: "hostNetwork is not allowed"
       pattern:
         spec:
           template:
             spec:
               hostNetwork: false
 ```
+
 > **"First policy: deny-hostnetwork. Matches all Deployments cluster-wide. Exclude block: Deployments in platform-ns with label app.kubernetes.io/name: metrics-server. Validate pattern requires hostNetwork: false. So any Deployment with hostNetwork: true is denied, EXCEPT the exact metrics-server in platform-ns."**
 > **[File → Save]**
 
 #### 2. `policies/kyverno-policies/deny-privileged.yaml`
+**TYPE THIS SKELETON:**
 ```yaml
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
@@ -207,25 +201,20 @@ metadata:
   name: deny-privileged
 spec:
   validationFailureAction: Enforce
-  background: false
   rules:
   - name: deny-privileged
     match:
       any:
       - resources:
-          kinds:
-          - Deployment
+          kinds: [Deployment]
     exclude:
       resources:
-        kinds:
-        - Deployment
-        namespaces:
-        - platform-ns
+        kinds: [Deployment]
+        namespaces: [platform-ns]
         selector:
           matchLabels:
             app.kubernetes.io/name: metrics-server
     validate:
-      message: "Privileged containers are not allowed"
       pattern:
         spec:
           template:
@@ -235,10 +224,12 @@ spec:
                 securityContext:
                   privileged: false
 ```
+
 > **"Second policy: deny-privileged. Same cluster-wide match, same exclude for metrics-server in platform-ns. Pattern requires privileged: false on all containers using wildcard name match."**
 > **[File → Save]**
 
 #### 3. `policies/kyverno-policies/require-runasnonroot.yaml`
+**TYPE THIS SKELETON:**
 ```yaml
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
@@ -246,25 +237,20 @@ metadata:
   name: require-runasnonroot
 spec:
   validationFailureAction: Enforce
-  background: false
   rules:
   - name: require-runasnonroot
     match:
       any:
       - resources:
-          kinds:
-          - Deployment
+          kinds: [Deployment]
     exclude:
       resources:
-        kinds:
-        - Deployment
-        namespaces:
-        - platform-ns
+        kinds: [Deployment]
+        namespaces: [platform-ns]
         selector:
           matchLabels:
             app.kubernetes.io/name: metrics-server
     validate:
-      message: "Containers must run as non-root"
       pattern:
         spec:
           template:
@@ -276,6 +262,7 @@ spec:
                 securityContext:
                   runAsNonRoot: true
 ```
+
 > **"Third policy: require-runasnonroot. Requires runAsNonRoot: true at both pod securityContext and container securityContext. Same exclude pattern."**
 > **[File → Save → Switch to Terminal]**
 
